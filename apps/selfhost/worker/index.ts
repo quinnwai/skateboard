@@ -13,6 +13,10 @@ export interface Env {
   ALLOWED_EMAILS?: string;
   /** "1" only for local development: accepts a tester name instead of an Access identity. */
   DEV_MODE?: string;
+  /** Your Zero Trust team domain, e.g. "mycrew.cloudflareaccess.com". */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** The Access application's Audience (AUD) tag. */
+  ACCESS_AUD?: string;
 }
 
 /** Workers Free accepts request bodies up to 100 MB. */
@@ -23,8 +27,39 @@ const STORE_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'image/png', 
 
 type Who = { id: string; name: string };
 
+type Jwk = JsonWebKey & { kid: string };
+let certs: { at: number; keys: Jwk[] } | null = null;
+
+/**
+ * Verify the token Cloudflare Access signs for every request, so the email
+ * cannot be faked even if someone reaches the Worker directly.
+ */
+async function accessEmail(req: Request, env: Env): Promise<string | null> {
+  const token = req.headers.get('Cf-Access-Jwt-Assertion');
+  if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
+  const [h, p, sig] = token.split('.');
+  if (!h || !p || !sig) return null;
+  const dec = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const header = JSON.parse(new TextDecoder().decode(dec(h))) as { kid: string; alg: string };
+  const payload = JSON.parse(new TextDecoder().decode(dec(p))) as { aud: string | string[]; exp: number; email?: string; iss: string };
+  if (header.alg !== 'RS256') return null;
+  if (!certs || Date.now() - certs.at > 3600e3) {
+    const r = await fetch(`https://${env.ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`);
+    certs = { at: Date.now(), keys: ((await r.json()) as { keys: Jwk[] }).keys };
+  }
+  const jwk = certs.keys.find((k) => k.kid === header.kid);
+  if (!jwk) return null;
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, dec(sig), new TextEncoder().encode(`${h}.${p}`));
+  const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!ok || !auds.includes(env.ACCESS_AUD) || payload.exp * 1000 < Date.now()) return null;
+  if (payload.iss !== `https://${env.ACCESS_TEAM_DOMAIN}`) return null;
+  return payload.email?.toLowerCase() ?? null;
+}
+
 async function identify(req: Request, env: Env): Promise<Who | null> {
-  const email = req.headers.get('Cf-Access-Authenticated-User-Email')?.toLowerCase();
+  // Fails closed: with Access not configured, only DEV_MODE gets in.
+  const email = await accessEmail(req, env);
   if (email) {
     const allowed = (env.ALLOWED_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
     if (allowed.length && !allowed.includes(email)) return null;

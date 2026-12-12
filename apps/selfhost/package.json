@@ -3,11 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "fonts": "node copy-fonts.mjs",
+    "dev": "npm run fonts && vite",
+    "build": "npm run fonts && vite build",
     "worker:dev": "wrangler dev",
-    "deploy": "vite build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy"
   },
-  "dependencies": { "@crew/core": "*", "@excalidraw/excalidraw": "0.18.1" },
-  "devDependencies": { "wrangler": "^4.173.1", "@cloudflare/workers-types": "^5.20261210.1" }
+  "dependencies": {
+    "@crew/core": "*",
+    "@excalidraw/excalidraw": "0.18.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1",
+    "@cloudflare/workers-types": "^5.20261210.1"
+  }
 }

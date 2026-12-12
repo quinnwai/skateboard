@@ -1,8 +1,8 @@
 name = "crew-board"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
-# Turn off the public workers.dev URL: the board must only be reachable through Cloudflare Access.
-workers_dev = false
+# Serve on <name>.<account>.workers.dev. Turn on Cloudflare Access for it before sharing (README).
+workers_dev = true
 
 [assets]
 directory = "./dist"
@@ -24,3 +24,6 @@ bucket_name = "crew-board-files"
 
 [vars]
 ALLOWED_EMAILS = ""
+# Fill these in from the Access application (README, step 4). Until then the Worker refuses everyone.
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""

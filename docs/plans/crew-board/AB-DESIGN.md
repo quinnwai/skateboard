@@ -17,8 +17,10 @@ So we build both and let the crew use each one for real.
 | Sign-in | Claude account, Share menu invite | email PIN through Cloudflare Access (no Claude account) |
 | Board | custom phone-first board (`apps/artifact`) | Excalidraw 0.18 (`apps/selfhost`) |
 | Sync | artifact `db` | one Durable Object over a WebSocket |
-| Files | artifact assets: 32 MiB each, 1 GiB total, mp4/webm/png/jpeg/gif/webp | R2: 100 MB per upload (Worker body limit), 9 GB cap, any video or image |
+| Files | artifact assets: 32 MiB each, 1 GiB total, mp4/webm/png/jpeg/gif/webp | R2: 95 MB per upload (Worker body limit), 9 GB cap, also stores .mov |
 | Cost | $0 | $0 inside free tiers |
+
+Both prototypes convert every video on the phone to a 720p mp4 before upload, so the file-limit difference mostly shows up with long clips, very large photos and phones that can't convert.
 
 Everything that is not the board or the backend is shared in `packages/core`: the player with timestamp notes and sketches, comments, upload with in-browser re-encode, tags, the feed, activity, snapshots and Trash. Both apps talk to storage through one `Store` interface, so the comparison isolates the board and the hosting, not two different feature sets.
 
@@ -53,7 +55,8 @@ The trial board showed two problems: four fixed quadrants felt rigid, and touchi
 - A clip is an Excalidraw image (its first frame) whose link opens the player. Selecting a clip also shows a Play button in the bottom bar.
 - Excalidraw frames are the groups. Membership comes from the element's frame.
 - The same bottom bar, feed, player, comments and upload sheet as A.
-- On a phone, Excalidraw starts with its hand tool, so one finger pans. Its own toolbar switches tools.
+- Excalidraw keeps its own touch behaviour (selection tool by default: one finger draws a selection box, two fingers pan). Changing it would hide what the test is meant to measure.
+- Images can't be dropped or pasted straight into Excalidraw: they must go through + Add, so they are converted and stored in R2.
 
 ## A/B test protocol
 
@@ -84,8 +87,13 @@ Record for each task: done or not, time, and count of slips (an accidental move,
 | A preferred or tied, no blocked uploads, everyone has a Claude account | Go with A (no hosting to maintain) |
 | Split | Keep the preferred board, move it onto the other backend through the `Store` adapter |
 
-## What is not in this draft
+## Status of this draft
 
-- Deploying B needs your Cloudflare account. The repo has the Worker, `wrangler.toml` and steps. This session cannot reach Cloudflare.
-- Cloudflare Access is set up in the Cloudflare dashboard, not in code.
-- Prototype B's Excalidraw sketching is Excalidraw's own; the timestamp sketch inside the player is the shared one.
+| | Prototype A | Prototype B |
+| --- | --- | --- |
+| Built | yes | yes |
+| Two-phone browser test (upload, live sync, group filter, note with sketch, comment) | passes against the in-browser store | passes against `wrangler dev` |
+| Live | private artifact, ready to share | needs your Cloudflare account: steps in `apps/selfhost/README.md` |
+| Not yet checked | the real artifact runtime with two accounts; real iPhone and Android | real phones; Access sign-in |
+
+Video sound: headless Chromium has no AAC encoder, so test uploads lost their sound. Phone browsers usually have one. The upload names it when sound is dropped. Check on crew phones.

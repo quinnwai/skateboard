@@ -2,13 +2,18 @@
   "name": "skateboard",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p packages/core && tsc -p apps/artifact && tsc -p apps/selfhost",
     "build": "npm run build -w apps/artifact && npm run build -w apps/selfhost",
     "dev:artifact": "npm run dev -w apps/artifact",
-    "dev:selfhost": "npm run dev -w apps/selfhost"
+    "dev:selfhost": "npm run dev -w apps/selfhost",
+    "e2e:a": "node tests/e2e/two-devices.mjs http://localhost:4173/",
+    "e2e:b": "node tests/e2e/two-devices.mjs http://localhost:8787/"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
