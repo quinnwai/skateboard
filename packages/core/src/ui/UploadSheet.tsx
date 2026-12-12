@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { checkUpload, guessType, mb, parseTags, planFile, tagsInTitle } from '../logic';
-import { DEFAULT_VIDEO, canTranscode, convertImage, posterFrame, probeVideo, transcodeVideo } from '../media';
 import { newId, type Store } from '../store';
 import type { Item, Person } from '../types';
 
@@ -15,6 +14,7 @@ type Props = {
 };
 
 export const CARD_W = 240;
+const MAX_SECONDS = 60;
 
 /** Pick a clip, title it, tag it, convert it on the phone, upload it (PRD D3, D4, D11). */
 export function UploadSheet({ store, me, groups, initialGroup, place, onClose, onDone }: Props) {
@@ -33,6 +33,8 @@ export function UploadSheet({ store, me, groups, initialGroup, place, onClose, o
     if (!file || !plan || plan.kind === 'reject' || !title.trim()) return;
     setError(null);
     try {
+      // The converter is large: load it only when someone uploads.
+      const { DEFAULT_VIDEO, canTranscode, convertImage, posterFrame, probeVideo, transcodeVideo } = await import('../media');
       let blob: Blob = file;
       let type = file.type || guessType(file.name);
       let meta: Partial<Item> = {};
@@ -108,7 +110,7 @@ export function UploadSheet({ store, me, groups, initialGroup, place, onClose, o
           }}
         />
         <button className="pick" onClick={() => input.current?.click()} disabled={!!busy}>
-          {file ? <>📎 {file.name} · {mb(file.size)}<br /><span className="hint">Tap to choose another</span></> : <>🎬 Choose a video or photo<br /><span className="hint">Clips up to {DEFAULT_VIDEO.maxSeconds} s. Longer ones are cut.</span></>}
+          {file ? <>📎 {file.name} · {mb(file.size)}<br /><span className="hint">Tap to choose another</span></> : <>🎬 Choose a video or photo<br /><span className="hint">Clips up to {MAX_SECONDS} s. Longer ones are cut.</span></>}
         </button>
         {plan?.kind === 'reject' && <p className="err">{plan.message}</p>}
 

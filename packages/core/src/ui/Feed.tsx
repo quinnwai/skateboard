@@ -53,7 +53,7 @@ export function Feed({ store, items, groups, layout, notes, comments, filter, se
         <div className="chips" role="toolbar" aria-label="Filters">
           <button className="chip" aria-pressed={!filter.tag && !filter.group} onClick={() => setFilter({ query: filter.query })}>All</button>
           {layout.groups.map((g) => (
-            <button key={g.id} className="chip group" aria-pressed={filter.group === g.id} onClick={() => setFilter({ ...filter, group: filter.group === g.id ? undefined : g.id })}>
+            <button key={g.id} className="chip grp" aria-pressed={filter.group === g.id} onClick={() => setFilter({ ...filter, group: filter.group === g.id ? undefined : g.id })}>
               ▢ {g.name}
             </button>
           ))}

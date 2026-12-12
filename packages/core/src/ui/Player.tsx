@@ -69,7 +69,7 @@ export function Player({ store, me, id, item, notes, comments, nameOf, groupName
     const ro = new ResizeObserver(fit);
     if (stage.current) ro.observe(stage.current);
     return () => ro.disconnect();
-  }, [item.width, item.height, expanded]);
+  }, [item.width, item.height, expanded, !!draft]);
 
   useEffect(() => {
     if (!playing) return;
