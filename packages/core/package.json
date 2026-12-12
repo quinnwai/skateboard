@@ -1,0 +1,8 @@
+{
+  "name": "@crew/core",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": { "mediabunny": "^1.66.7" }
+}

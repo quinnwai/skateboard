@@ -7,7 +7,7 @@
 
 ## Route
 
-This PRD now targets HANDOFF.md Step 1: a custom page published as a Claude artifact. The artifact's shared database, asset storage, viewer identity and email sharing replace Supabase, R2, the Durable Object relay and magic-link logins. Step 2 (Cloudflare-only) stays the fallback, so the UI talks to storage through one adapter interface.
+Step 1 and Step 2 are now built side by side for an A/B test: see `AB-DESIGN.md`. This PRD now targets HANDOFF.md Step 1: a custom page published as a Claude artifact. The artifact's shared database, asset storage, viewer identity and email sharing replace Supabase, R2, the Durable Object relay and magic-link logins. Step 2 (Cloudflare-only) stays the fallback, so the UI talks to storage through one adapter interface.
 
 Rows marked **(changed 2026-12-11)** differ from the 2026-12-10 draft. IDs are unchanged.
 
@@ -92,7 +92,7 @@ Capability limits below were read from the artifact platform on 2026-12-11 (runt
 | D8  | Phones open a feed view by default. The board stays one tap away. | The feed reads item documents, filtered by tag or frame. |
 | D9  | Undo, an activity trail, and named snapshots ship at medium priority. **(changed)** A snapshot is one db document holding every item's position, frame, title and tags, plus every frame. Restore writes those values back. Undo covers your own last moves in this visit. | Snapshots stay under 256 KiB for about 1,000 items. |
 | D10 | **(changed)** The stack is one static page (TypeScript, built by Vite) published as an artifact, using the artifact `db`, `assets` and `user` capabilities. All storage goes through one `Store` adapter. | Nothing to host or pay for. Step 2 swaps the adapter for Durable Object + R2. |
-| D11 | **(changed)** Phones re-encode video with the browser's WebCodecs H.264 encoder to 720p, about 1.5 Mbps, video only. Where WebCodecs is missing, an mp4 or webm under 32 MiB uploads as is. | No wasm download. Clips lose their audio track in version one. |
+| D11 | **(changed)** Phones re-encode video with the browser's WebCodecs H.264 encoder to 720p, about 1.5 Mbps, through the mediabunny library. Sound is re-encoded to AAC where the browser can, else dropped with a notice. Where WebCodecs is missing, an mp4 or webm under 32 MiB uploads as is. | No wasm download. Some browsers drop sound. |
 | D12 | **(changed)** One store for facts and layout: an `items/{id}` document holds title, tags, credit, position and asset id. Frames, notes, comments, activity and snapshots are their own documents. File bytes live in artifact assets. | The diagram below sets what wins on conflict. |
 | D13 | Tapping a clip card opens full-screen playback. | The player is a view, not a canvas element. Back returns to the same board position. |
 | D14 | **(changed)** Files are served only through the artifact's own `/_blob/` path, to people who can open the artifact. No signed URLs. | No file is reachable without an invite to the artifact. |
@@ -181,4 +181,4 @@ flowchart LR
 
 - **Sketch drawing on a small phone screen is fiddly.** The owner accepted this for version one.
 - **Clips of other skaters are stored privately with credit only.** The space is private and non-commercial. The owner accepted this.
-- **(new) Clips lose audio when re-encoded.** Version one keeps video only. Revisit after the trial.
+- **(new) Some browsers drop sound when re-encoding.** The upload says so when it happens. Revisit after the trial.
