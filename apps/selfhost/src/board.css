@@ -1,0 +1,7 @@
+.ex-board { position: absolute; inset: 0; }
+.ex-board .excalidraw { --color-primary: #e2462f; }
+.ex-overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 5; }
+.ex-overlay > * { pointer-events: auto; }
+.ex-overlay .starter { width: min(92vw, 380px); background: var(--card); border-radius: 20px; padding: 18px; box-shadow: 0 6px 24px #0002; }
+.ex-overlay .starter h3 { margin: 0 0 6px; }
+.ex-open { position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 6; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

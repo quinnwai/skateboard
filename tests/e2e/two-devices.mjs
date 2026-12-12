@@ -1,10 +1,12 @@
 // Two phones on one board: upload, live sync, long-press drag into a group,
 // a frame note with a sketch, and a comment (PRD A2, A5, A6, A7, A8, A9).
-// Usage: node tests/e2e/two-devices.mjs <url> <clip-file> <screenshot-dir>
+// Usage: node tests/e2e/two-devices.mjs <url> <clip-file> [screenshot-dir] [a|b]
+//   a: Prototype A's custom board (default). b: Prototype B's Excalidraw board.
 import { createRequire } from 'node:module';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
-const [url, clip, shots] = process.argv.slice(2);
+const [url, clip, shots, variant = 'a'] = process.argv.slice(2);
+const isB = variant === 'b';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
 const a = await ctx.newPage();
@@ -29,8 +31,13 @@ if ((await a.getByRole('button', { name: 'Feed' }).getAttribute('aria-pressed'))
 
 // Board: start with suggested groups.
 await a.getByRole('button', { name: 'Board' }).click();
-await a.getByRole('button', { name: 'Add suggested groups' }).click();
-await a.locator('.group-label', { hasText: 'Choreo ideas' }).waitFor();
+if (isB) {
+  await a.getByRole('button', { name: 'Add suggested frames' }).click();
+  await a.waitForTimeout(500);
+} else {
+  await a.getByRole('button', { name: 'Add suggested groups' }).click();
+  await a.locator('.group-label', { hasText: 'Choreo ideas' }).waitFor();
+}
 step('suggested groups added');
 
 // Upload from the board's + button.
@@ -38,6 +45,8 @@ await a.getByRole('button', { name: /Add$/ }).click();
 await a.locator('input[type=file]').setInputFiles(clip);
 await a.getByLabel('Title').fill('Crossover [spin]');
 await a.getByLabel('Tags').fill('backwards');
+// B files the clip with the upload sheet's group picker; A tests dragging below.
+if (isB) await a.getByLabel('Put it in').selectOption({ label: 'Choreo ideas' });
 await a.getByRole('button', { name: 'Add to board' }).click();
 await a.locator('.toast').waitFor({ timeout: 60000 });
 step(`upload: ${await a.locator('.toast').textContent()}`);
@@ -51,6 +60,7 @@ await b.locator('.chip', { hasText: '[backwards]' }).waitFor();
 step('B sees the clip and its tags without reload');
 if (shots) await b.screenshot({ path: `${shots}/feed.png` });
 
+if (!isB) {
 // One finger on empty board pans, it does not move anything.
 const card = a.locator('.card').first();
 const before = await card.boundingBox();
@@ -84,6 +94,10 @@ await a.waitForTimeout(100);
 const c2 = await card.boundingBox();
 const dx = Math.round(c2.x - c1.x);
 step(`a quick swipe on a card panned the board (card on screen moved ${dx}px, should be ~60)`);
+} else {
+  await a.waitForTimeout(1500);
+  if (shots) await a.screenshot({ path: `${shots}/board.png` });
+}
 
 // B filters the feed by the group.
 await b.locator('.chip.grp', { hasText: 'Choreo ideas' }).click();
@@ -91,7 +105,12 @@ await b.locator('.feed-card', { hasText: 'Crossover [spin]' }).waitFor({ timeout
 step('B: feed filter "Choreo ideas" shows the clip (A8)');
 
 // A: open the clip, pause at a moment, sketch and write a note.
-await a.locator('.card').first().tap();
+if (isB) {
+  await a.getByRole('button', { name: 'Feed' }).click();
+  await a.locator('.feed-card').first().click();
+} else {
+  await a.locator('.card').first().tap();
+}
 await a.locator('.player video').waitFor();
 await a.waitForFunction(() => document.querySelector('.player video')?.readyState >= 2, null, { timeout: 15000 });
 const scrub = await a.locator('.scrub').boundingBox();

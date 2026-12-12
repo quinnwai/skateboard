@@ -23,6 +23,8 @@ export function MoreSheet({ store, me, data, variant, feedbackUrl, nameOf, board
   const [tab, setTab] = useState<'activity' | 'snapshots' | 'trash'>('activity');
   const [usage, setUsage] = useState<Usage | null>(null);
   const [snapName, setSnapName] = useState('');
+  // The artifact sandbox refuses window.confirm, so risky actions ask inside the sheet.
+  const [ask, setAsk] = useState<{ text: string; yes: string; run: () => Promise<void> } | null>(null);
   useEffect(() => {
     store.usage().then(setUsage).catch(() => setUsage(null));
   }, [store]);
@@ -41,9 +43,14 @@ export function MoreSheet({ store, me, data, variant, feedbackUrl, nameOf, board
     toast(`Saved snapshot “${name}”`);
   };
 
-  const restore = async (id: string) => {
+  const restore = (id: string) => {
     const s = data.snapshots.get(id);
-    if (!s || !confirm(`Restore “${s.name}”? Clips added since then go to Trash.`)) return;
+    if (s) setAsk({ text: `Restore “${s.name}”? Clips added since then go to Trash.`, yes: 'Restore', run: () => doRestore(id) });
+  };
+
+  const doRestore = async (id: string) => {
+    const s = data.snapshots.get(id);
+    if (!s) return;
     const plan = planRestore(s, data.items, data.groups, Date.now());
     for (const [iid, patch] of plan.itemPatches) await store.update('items', iid, patch);
     for (const [gid, g] of plan.groupSets) await store.set('groups', gid, g);
@@ -54,8 +61,11 @@ export function MoreSheet({ store, me, data, variant, feedbackUrl, nameOf, board
     onClose();
   };
 
-  const emptyTrash = async (ids: string[]) => {
-    if (!ids.length || !confirm(`Delete ${ids.length} clip(s) for good? This can’t be undone.`)) return;
+  const emptyTrash = (ids: string[]) => {
+    if (ids.length) setAsk({ text: `Delete ${ids.length} clip(s) for good? This can’t be undone.`, yes: 'Delete for good', run: () => doEmpty(ids) });
+  };
+
+  const doEmpty = async (ids: string[]) => {
     for (const id of ids) {
       const it = data.items.get(id);
       if (!it) continue;
@@ -81,6 +91,15 @@ export function MoreSheet({ store, me, data, variant, feedbackUrl, nameOf, board
           </div>
         )}
         {feedbackUrl && <p className="hint"><a href={feedbackUrl} target="_blank" rel="noreferrer noopener">Send feedback on this prototype</a></p>}
+        {ask && (
+          <div className="confirm" role="alertdialog">
+            <p>{ask.text}</p>
+            <div className="row">
+              <button className="btn" onClick={() => setAsk(null)}>Cancel</button>
+              <button className="btn primary" onClick={() => { const a = ask; setAsk(null); void a.run(); }}>{ask.yes}</button>
+            </div>
+          </div>
+        )}
         <div className="tabs">
           <button aria-pressed={tab === 'activity'} onClick={() => setTab('activity')}>Activity</button>
           <button aria-pressed={tab === 'snapshots'} onClick={() => setTab('snapshots')}>Snapshots</button>

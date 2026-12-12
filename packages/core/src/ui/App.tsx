@@ -99,13 +99,26 @@ export function CrewApp({ store, Board, variant, feedbackUrl }: CrewAppProps) {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+  // History may be locked down inside the artifact frame, so fall back to plain state.
   const openItem = useCallback((id: string) => {
-    history.pushState({ clip: id }, '');
+    try {
+      history.pushState({ clip: id }, '');
+    } catch {
+      /* no history: Back button in the player still works */
+    }
     setOpen(id);
   }, []);
   const closeItem = useCallback(() => {
-    if (history.state?.clip) history.back();
-    else setOpen(null);
+    let usedHistory = false;
+    try {
+      if (history.state?.clip) {
+        history.back();
+        usedHistory = true;
+      }
+    } catch {
+      /* ignore */
+    }
+    if (!usedHistory) setOpen(null);
   }, []);
 
   const log = useCallback(
