@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p packages/core && tsc -p apps/artifact && tsc -p apps/selfhost",
+    "typecheck": "tsc -p packages/core && tsc -p apps/artifact && tsc -p apps/selfhost && tsc -p apps/selfhost/worker",
     "build": "npm run build -w apps/artifact && npm run build -w apps/selfhost",
     "dev:artifact": "npm run dev -w apps/artifact",
     "dev:selfhost": "npm run dev -w apps/selfhost",
